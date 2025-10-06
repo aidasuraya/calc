@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple Web Calculator</title>
+  <style>
+    :root { --bg:#111827; --panel:#1f2937; --key:#374151; --acc:#2563eb; --text:#e5e7eb; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:340px;margin:6vh auto;padding:18px}
+    .calc{background:var(--panel);border-radius:16px;box-shadow:0 12px 28px rgba(0,0,0,.35);padding:16px}
+    .display{width:100%;font-size:32px;line-height:1.3;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);
+      background:#0b1220;color:var(--text);text-align:right} 
+    .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    button{padding:14px;border:0;border-radius:12px;background:var(--key);color:var(--text);font-size:18px;font-weight:600;cursor:pointer}
+    button:hover{filter:brightness(1.07)} button:active{transform:translateY(1px)}
+    .op{background:#2b3445} .eq{background:var(--acc);color:#fff} .clr{background:#ef4444}
+    .span-2{grid-column:span 2}
+    .footer{opacity:.7;font-size:12px;text-align:center;margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="calc" role="application" aria-label="Calculator">
+      <input id="display" class="display" type="text" value="0" aria-label="Display" readonly />
+      <div class="keys" id="keys">
+        <button class="clr span-2" data-action="clear">C</button>
+        <button data-action="del">DEL</button>
+        <button class="op" data-op="/">/</button>
+
+        <button data-num="7">7</button>
+        <button data-num="8">8</button>
+        <button data-num="9">9</button>
+        <button class="op" data-op="*">*</button>
+
+        <button data-num="4">4</button>
+        <button data-num="5">5</button>
+        <button data-num="6">6</button>
+        <button class="op" data-op="-">-</button>
+
+        <button data-num="1">1</button>
+        <button data-num="2">2</button>
+        <button data-num="3">3</button>
+        <button class="op" data-op="+">+</button>
+
+        <button class="span-2" data-num="0">0</button>
+        <button data-num=".">.</button>
+        <button class="eq" data-action="equals">=</button>
+      </div>
+    </div>
+    <p class="footer">Keyboard: 0–9 . + - * / Enter Backspace Esc</p>
+  </div>
+
+  <script>
+    (function () {
+      const display = document.getElementById("display");
+      const keys = document.getElementById("keys");
+
+      let expr = "0";
+      const ops = new Set(["+", "-", "*", "/"]);
+
+      function update() {
+        display.value = expr;
+      }
+
+      function appendNum(n) {
+        if (expr === "0" && n !== ".") expr = "";
+        // prevent multiple decimals in the current number
+        if (n === ".") {
+          const parts = expr.split(/([+\-*/])/);
+          const last = parts[parts.length - 1];
+          if (last.includes(".")) return;
+        }
+        expr += n;
+        update();
+      }
+
+      function setOp(op) {
+        const last = expr.slice(-1);
+        if (ops.has(last)) {
+          // replace operator if last char is an operator
+          expr = expr.slice(0, -1) + op;
+        } else {
+          expr += op;
+        }
+        update();
+      }
+
+      function clearAll() {
+        expr = "0";
+        update();
+      }
+
+      function delOne() {
+        if (expr.length <= 1) expr = "0";
+        else expr = expr.slice(0, -1);
+        update();
+      }
+
+      function equals() {
+        try {
+          // Disallow trailing operators
+          if (ops.has(expr.slice(-1))) expr = expr.slice(0, -1);
+          // Evaluate only numbers, operators and dot
+          if (!/^[\d.+\-*/\s]+$/.test(expr)) throw new Error("Invalid");
+          const result = Function(`return (${expr})`)();
+          if (!isFinite(result)) throw new Error("Invalid");
+          expr = String(result);
+          update();
+        } catch {
+          expr = "Error";
+          update();
+          setTimeout(clearAll, 900);
+        }
+      }
+
+      keys.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const n = b.getAttribute("data-num");
+        const op = b.getAttribute("data-op");
+        const action = b.getAttribute("data-action");
+        if (n !== null) appendNum(n);
+        else if (op) setOp(op);
+        else if (action === "clear") clearAll();
+        else if (action === "del") delOne();
+        else if (action === "equals") equals();
+      });
+
+      // Basic keyboard support
+      window.addEventListener("keydown", (e) => {
+        const k = e.key;
+        if (/^[0-9]$/.test(k)) appendNum(k);
+        else if (k === ".") appendNum(".");
+        else if (ops.has(k)) setOp(k);
+        else if (k === "Enter" || k === "=") { e.preventDefault(); equals(); }
+        else if (k === "Backspace") delOne();
+        else if (k === "Escape") clearAll();
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
